@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aviator Turbo Scan - Notificações Ativas</title>
+    <style>
+        :root {
+            --bg-dark: #070708;
+            --card-bg: #121216;
+            --aviator-red: #ff003c;
+            --blue: #0084ff;
+            --purple: #a600ff;
+            --pink: #ff00d4;
+            --text-gray: #888;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: white;
+            font-family: 'Segoe UI', sans-serif;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            padding: 15px;
+            overflow-x: hidden;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 400px;
+            position: relative;
+        }
+
+        .header { 
+            font-weight: 900; 
+            font-style: italic;
+            font-size: 1.5rem; 
+            margin-bottom: 20px; 
+            text-align: center;
+        }
+        .header span { color: var(--aviator-red); }
+        
+        .timer-section { 
+            margin-bottom: 20px; 
+            text-align: center; 
+            background: linear-gradient(180deg, rgba(255, 0, 60, 0.15) 0%, transparent 100%);
+            padding: 20px; 
+            border-radius: 20px;
+            border-top: 2px solid var(--aviator-red);
+        }
+        .timer-label { font-size: 10px; color: var(--text-gray); text-transform: uppercase; letter-spacing: 2px; }
+        .timer-val { font-size: 3.5rem; font-weight: bold; font-variant-numeric: tabular-nums; }
+
+        .signal-card {
+            background: var(--card-bg);
+            margin-bottom: 8px;
+            padding: 15px;
+            border-radius: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 5px solid transparent;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+
+        .info-group strong { font-size: 20px; }
+        .target-group { text-align: right; }
+        .target-group strong { font-size: 14px; }
+
+        .blue { border-color: var(--blue); }
+        .blue .target-txt { color: var(--blue); }
+        .purple { border-color: var(--purple); }
+        .purple .target-txt { color: var(--purple); }
+        .pink { border-color: var(--pink); }
+        .pink .target-txt { color: var(--pink); }
+
+        .btn-main {
+            background: linear-gradient(90deg, #b91c1c, #ff003c);
+            color: white;
+            border: none;
+            width: 100%;
+            padding: 20px;
+            border-radius: 15px;
+            font-weight: 800;
+            font-size: 15px;
+            margin-top: 10px;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+        
+        .btn-notify {
+            background: #1f1f23;
+            color: var(--text-gray);
+            border: 1px dashed var(--text-gray);
+            width: 100%;
+            padding: 10px;
+            border-radius: 10px;
+            font-size: 11px;
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+
+        /* ESTILO DA BOLHA (POPUP) */
+        #alert-bubble {
+            position: fixed;
+            bottom: -200px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 85%;
+            max-width: 320px;
+            background: #ffffff;
+            color: #000000;
+            padding: 15px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+            z-index: 9999;
+            text-align: center;
+            transition: bottom 0.6s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+        }
+
+        #alert-bubble.active {
+            bottom: 30px;
+        }
+
+        .bubble-msg {
+            font-size: 13px;
+            font-weight: 700;
+            display: block;
+            margin-bottom: 10px;
+            line-height: 1.4;
+        }
+
+        .btn-bubble {
+            background: var(--aviator-red);
+            color: #fff;
+            border: none;
+            padding: 10px;
+            border-radius: 10px;
+            font-weight: 900;
+            font-size: 11px;
+            text-transform: uppercase;
+            cursor: pointer;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">✈️ AVIATOR<span>TURBO</span> SCAN</div>
+
+    <button class="btn-notify" onclick="enableNotifications()">🔔 CLIQUE PARA ATIVAR NOTIFICAÇÕES</button>
+
+    <div class="timer-section">
+        <div class="timer-label">Novas entradas em</div>
+        <div class="timer-val" id="countdown">01:00</div>
+    </div>
+
+    <div id="signal-list"></div>
+
+    <a href="https://www.megagamelive.com/affiliates/?btag=2577696" target="_blank" style="text-decoration: none;">
+        <button class="btn-main">ENTRAR NA PLATAFORMA AGORA</button>
+    </a>
+</div>
+
+<div id="alert-bubble">
+    <span class="bubble-msg">⚠️ OS SINAIS SÓ FUNCIONAM NESTA PLATAFORMA!</span>
+    <a href="https://www.megagamelive.com/affiliates/?btag=2577696" target="_blank" style="text-decoration: none;">
+        <button class="btn-bubble">REGISTE-SE AGORA</button>
+    </a>
+</div>
+
+<script>
+    let timeLeft = 60;
+    const alertBubble = document.getElementById('alert-bubble');
+
+    // Lógica da Bolha (Aparece a cada 10s, dura 5s)
+    function startBubbleLoop() {
+        setInterval(() => {
+            alertBubble.classList.add('active'); // Mostra
+            setTimeout(() => {
+                alertBubble.classList.remove('active'); // Esconde após 5s
+            }, 5000);
+        }, 10000); // Repete a cada 10s
+    }
+
+    function enableNotifications() {
+        if ("Notification" in window) {
+            Notification.requestPermission().then(permission => {
+                if (permission === "granted") {
+                    alert("Notificações ativadas!");
+                    generateSignals();
+                }
+            });
+        }
+    }
+
+    function sendPush(hora) {
+        if ("Notification" in window && Notification.permission === "granted") {
+            new Notification("✈️ NOVO SINAL", {
+                body: `Entrada confirmada para às ${hora}!`,
+                icon: 'https://cdn-icons-png.flaticon.com/512/739/739249.png'
+            });
+        }
+    }
+
+    function generateSignals() {
+        const list = document.getElementById('signal-list');
+        const now = new Date();
+        
+        // OS 6 BLOCOS DE SINAIS
+        let pool = [
+            { type: 'blue', icon: '💙', mult: '1.20x - 2.00x' },
+            { type: 'blue', icon: '💙', mult: '1.40x - 1.90x' },
+            { type: 'purple', icon: '💜', mult: '2.50x - 4.50x' },
+            { type: 'purple', icon: '💜', mult: '3.00x - 5.50x' },
+            { type: 'pink', icon: '🌹', mult: 'VELA ROSA 10x+' },
+            { type: 'pink', icon: '🌹', mult: 'VELA ROSA 20x+' }
+        ];
+
+        let selected = pool.sort(() => Math.random() - 0.5);
+        list.innerHTML = '';
+        let firstTime = "";
+
+        selected.forEach((sig, i) => {
+            let sigTime = new Date(now.getTime() + (i * 2 + 2) * 60000);
+            let timeStr = sigTime.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
+            if(i === 0) firstTime = timeStr;
+
+            list.innerHTML += `
+                <div class="signal-card ${sig.type}">
+                    <div class="info-group">
+                        <div style="font-size:9px; color:var(--text-gray)">HORÁRIO</div>
+                        <strong>${timeStr}</strong>
+                    </div>
+                    <div class="target-group">
+                        <div style="font-size:9px; color:var(--text-gray)">ALVO</div>
+                        <strong class="target-txt">${sig.icon} ${sig.mult}</strong>
+                    </div>
+                </div>
+            `;
+        });
+        sendPush(firstTime);
+    }
+
+    setInterval(() => {
+        let mins = Math.floor(timeLeft / 60);
+        let secs = timeLeft % 60;
+        document.getElementById('countdown').innerText = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        
+        if (timeLeft <= 0) {
+            timeLeft = 60;
+            generateSignals();
+        }
+        timeLeft--;
+    }, 1000);
+
+    window.onload = () => {
+        generateSignals();
+        startBubbleLoop();
+    };
+</script>
+
+</body>
+</html>
